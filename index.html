@@ -2,90 +2,251 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>余烬对决 — 施工中</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-    }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 70%);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      line-height: 1.6;
-    }
-    .card {
-      width: 100%;
-      max-width: 520px;
-      padding: 32px 28px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-      text-align: center;
-    }
-    .badge {
-      display: inline-block;
-      margin-bottom: 14px;
-      padding: 4px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      border-radius: 999px;
-    }
-    h1 {
-      font-size: 28px;
-      margin-bottom: 12px;
-    }
-    .desc {
-      color: #cbd5e1;
-      font-size: 15px;
-      margin-bottom: 20px;
-    }
-    .notice {
-      padding: 14px 16px;
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px dashed var(--border);
-      border-radius: 10px;
-      color: var(--muted);
-      font-size: 13px;
-      text-align: left;
-    }
-    .meta {
-      margin-top: 20px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a0a12">
+  <title>余烬对决 · 元素反应卡牌对战</title>
+  <meta name="description" content="余烬对决：火水雷土四元素反应卡牌对战。同回合连续打出可反应的元素牌叠加连锁倍率 ×1.5 / ×2 / ×3，30 张起手牌组对战余烬镜像 AI。">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main class="card">
-    <span class="badge">P0 准备中</span>
-    <h1>余烬对决 施工中</h1>
-    <p class="desc">元素反应卡牌对战：火水雷土四元素牌互相反应，出牌顺序决定连锁倍率，用 30 张起手牌组对战三档 AI</p>
-    <div class="notice">
-      当前页面为项目初始化占位页，用于验证仓库与 GitHub Pages 部署链路；后续将在 <strong>P0 可玩骨架</strong> 阶段被真实游戏页面与入口逻辑替换。
-    </div>
-    <p class="meta">项目 ID：ember-duel · 技术栈：HTML5 / Canvas / 待定 · 初始化日期：2026-12-12</p>
-  </main>
+  <div id="app" class="app">
+    <canvas id="fx" class="fx-canvas" aria-hidden="true"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- ── 开始 ───────────────────────────────────────────── -->
+    <section id="screen-start" class="screen screen-start" aria-labelledby="brand-title">
+      <div class="start-fan" aria-hidden="true">
+        <img src="assets/boardgame/cardBack_green5.png" alt="" class="fan-card fan-left">
+        <img src="assets/boardgame/cardBack_blue5.png" alt="" class="fan-card fan-center">
+        <img src="assets/boardgame/cardBack_red5.png" alt="" class="fan-card fan-right">
+      </div>
+      <div class="brand">
+        <p class="brand-kicker">ELEMENTAL · CHAIN · DUEL</p>
+        <h1 id="brand-title" class="brand-title"><span>余烬</span><em>对决</em></h1>
+        <p class="brand-sub">四元素互相反应，出牌顺序决定连锁倍率。</p>
+        <p class="brand-tags"><span>30 张牌组</span><i></i><span>9 种反应</span><i></i><span>连锁 ×3</span></p>
+      </div>
+      <div class="start-actions">
+        <button id="btn-start" class="btn btn-primary" type="button">开始对决</button>
+        <button id="btn-rules" class="btn btn-ghost" type="button">规则说明</button>
+      </div>
+      <p id="start-record" class="start-record">战绩 0 胜 0 负 · 最高连锁 ×0</p>
+      <footer class="start-foot">
+        <span>v0.1.0 · 原生 ES Modules</span>
+        <button id="btn-sound-start" class="link-btn" type="button">音效：开</button>
+      </footer>
+    </section>
+
+    <!-- ── 规则 ───────────────────────────────────────────── -->
+    <section id="screen-rules" class="screen screen-rules" aria-labelledby="rules-title" hidden>
+      <div class="panel rules-panel">
+        <header class="panel-head">
+          <div>
+            <p class="eyebrow">HOW TO PLAY</p>
+            <h2 id="rules-title">规则说明</h2>
+          </div>
+          <button id="btn-rules-close" class="icon-btn" type="button" aria-label="关闭规则">×</button>
+        </header>
+        <div class="rules-body">
+          <section class="rule-block">
+            <h3>目标</h3>
+            <p>双方各有 <b>30 点生命</b>。把烬影的生命打到 0 即获胜；自己的生命归零则败北。</p>
+          </section>
+          <section class="rule-block">
+            <h3>一个回合</h3>
+            <p>每回合开始获得 <b>3 点行动力</b>并抽 1 张牌（首回合只有 2 点，且不抽牌）。手牌上限 7 张。打出卡牌消耗行动力，行动力用完或主动结束回合后交给对手。</p>
+            <p class="rule-note">护甲在<b>自己的回合开始时清空</b>；灼烧在回合开始结算且<b>无视护甲</b>。</p>
+          </section>
+          <section class="rule-block">
+            <h3>连锁倍率</h3>
+            <p>同回合内，<b>上一张元素牌</b>决定本次能否反应。连续触发反应会累积连锁：</p>
+            <div class="chain-steps">
+              <span><b>×1.5</b> 第 1 次反应</span>
+              <span><b>×2.0</b> 第 2 次反应</span>
+              <span><b>×3.0</b> 第 3 次起</span>
+            </div>
+            <p class="rule-note">倍率作用于反应本身的伤害 / 治疗 / 护甲。打出无法反应的元素牌或中性牌会中断连锁。</p>
+          </section>
+          <section class="rule-block">
+            <h3>反应矩阵</h3>
+            <p class="matrix-hint">行 = 上一张元素牌，列 = 下一张元素牌。方向不同，结果可能不同。</p>
+            <div id="rules-matrix" class="matrix-wrap"></div>
+          </section>
+          <section class="rule-block">
+            <h3>卡牌类型</h3>
+            <ul class="type-list">
+              <li><b>攻击</b>：直接造成伤害。</li>
+              <li><b>防御</b>：获得护甲，护甲优先吸收伤害。</li>
+              <li><b>法术</b>：治疗、抽牌、灼烧、荆棘、破甲等。</li>
+              <li><b>转化</b>：让<b>下一张牌视为指定元素</b>，用来把连招接上。</li>
+            </ul>
+          </section>
+          <section class="rule-block">
+            <h3>一条实战连招</h3>
+            <p class="combo">火 → 雷（爆燃 ×1.5）→ 水（传导 ×2.0）→ 火（蒸发 ×3.0）</p>
+            <p class="rule-note">先用「火种转化」把中性牌变成火，常常能多接一环。</p>
+          </section>
+        </div>
+        <footer class="panel-foot">
+          <button id="btn-rules-back" class="btn btn-ghost" type="button">返回</button>
+          <button id="btn-rules-play" class="btn btn-primary" type="button">直接开战</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ── 对战 ───────────────────────────────────────────── -->
+    <section id="screen-battle" class="screen screen-battle" aria-label="对战" hidden>
+      <div class="battle-top">
+        <div class="side-panel side-ai" id="panel-ai">
+          <div class="side-row">
+            <span class="side-avatar avatar-ai" aria-hidden="true"><img src="assets/boardgame/cardBack_red5.png" alt=""></span>
+            <span class="side-name">烬影<small>EMBER MIRROR</small></span>
+            <span class="side-hp"><b id="ai-hp">30</b><i>/30</i></span>
+          </div>
+          <div class="hp-track" aria-hidden="true"><span id="ai-hpbar" class="hp-fill hp-enemy"></span></div>
+          <div class="side-row side-meta">
+            <span class="meta-item">手牌 <b id="ai-hand">5</b></span>
+            <span class="meta-item">牌库 <b id="ai-deck">25</b></span>
+            <span class="status-list" id="ai-status"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="arena" id="arena">
+        <div class="arena-head">
+          <div class="chain-widget" id="chain-widget">
+            <span class="chain-kicker">CHAIN</span>
+            <b id="chain-mult">×1.0</b>
+            <span id="chain-next">首张元素牌起链</span>
+          </div>
+          <div class="last-element" id="last-element">无余韵</div>
+        </div>
+        <div class="chain-track" id="chain-track" aria-hidden="true"></div>
+        <div class="log-panel" id="log-panel">
+          <div id="battle-log" class="battle-log" role="log" aria-live="polite"></div>
+        </div>
+        <div class="turn-banner" id="turn-banner" aria-live="polite"></div>
+        <div class="reaction-banner" id="reaction-banner" aria-hidden="true"></div>
+        <div class="played-card" id="played-card" aria-hidden="true"></div>
+      </div>
+
+      <div class="battle-bottom">
+        <div class="side-panel side-player" id="panel-player">
+          <div class="side-row">
+            <span class="side-avatar avatar-player" aria-hidden="true"><img src="assets/boardgame/cardBack_blue5.png" alt=""></span>
+            <span class="side-name">你<small>ELEMENTAL DUELIST</small></span>
+            <span class="side-hp"><b id="player-hp">30</b><i>/30</i></span>
+          </div>
+          <div class="hp-track" aria-hidden="true"><span id="player-hpbar" class="hp-fill hp-player"></span></div>
+          <div class="side-row side-meta">
+            <span class="ap-wrap"><span class="ap-label">行动力</span><span id="ap-list" class="ap-list"></span><b id="ap-count">3</b></span>
+            <span class="meta-item">手牌 <b id="player-hand">5</b></span>
+            <span class="status-list" id="player-status"></span>
+          </div>
+        </div>
+
+        <div class="hand-zone">
+          <div class="hand" id="hand" aria-label="手牌"></div>
+          <p id="hand-hint" class="hand-hint">点击手牌打出 · 键盘 1–7 也可出牌 · 空格结束回合</p>
+        </div>
+
+        <div class="controls">
+          <div class="piles">
+            <span class="pile"><img src="assets/boardgame/cardBack_blue5.png" alt="牌库" class="pile-back"><span>牌库 <b id="deck-count">25</b></span></span>
+            <span class="pile"><img src="assets/boardgame/cardBack_green5.png" alt="弃牌" class="pile-back pile-discard"><span>弃牌 <b id="discard-count">0</b></span></span>
+          </div>
+          <div class="controls-buttons">
+            <button id="btn-sound" class="btn btn-small" type="button">音效 开</button>
+            <button id="btn-quit" class="btn btn-small" type="button">退出</button>
+            <button id="btn-end" class="btn-end" type="button">结束回合</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 结算 ───────────────────────────────────────────── -->
+    <section id="screen-result" class="screen screen-result" aria-labelledby="result-title" hidden>
+      <div id="result-panel" class="panel result-panel">
+        <div class="result-emblem">
+          <img id="result-icon" src="assets/icons/trophy.png" alt="" class="result-icon">
+          <span id="result-glow" class="result-glow" aria-hidden="true"></span>
+        </div>
+        <p class="eyebrow" id="result-kicker">DUEL COMPLETE</p>
+        <h2 id="result-title">胜利</h2>
+        <p id="result-sub" class="result-sub">烬影倒在了余烬里。</p>
+        <div id="result-stats" class="result-stats"></div>
+        <div class="result-actions">
+          <button id="btn-again" class="btn btn-primary" type="button">再战一局</button>
+          <button id="btn-home" class="btn btn-ghost" type="button">返回标题</button>
+        </div>
+        <p class="result-record" id="result-record"></p>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- 全站 SVG 渐变定义 -->
+  <svg id="svg-defs" class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="halo-fire" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ff9a55" stop-opacity="0.55"/>
+        <stop offset="60%" stop-color="#ff5a20" stop-opacity="0.14"/>
+        <stop offset="100%" stop-color="#ff5a20" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="halo-water" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#9fdcff" stop-opacity="0.5"/>
+        <stop offset="62%" stop-color="#2b7fd4" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#2b7fd4" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="halo-thunder" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fff2a0" stop-opacity="0.55"/>
+        <stop offset="62%" stop-color="#ffc21a" stop-opacity="0.13"/>
+        <stop offset="100%" stop-color="#ffc21a" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="halo-earth" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#b6ff9d" stop-opacity="0.45"/>
+        <stop offset="62%" stop-color="#3f9a4a" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#3f9a4a" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="halo-neutral" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#eef0ff" stop-opacity="0.42"/>
+        <stop offset="62%" stop-color="#8a90b0" stop-opacity="0.1"/>
+        <stop offset="100%" stop-color="#8a90b0" stop-opacity="0"/>
+      </radialGradient>
+
+      <linearGradient id="g-fire" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffe1a6"/>
+        <stop offset="38%" stop-color="#ff8a3d"/>
+        <stop offset="100%" stop-color="#c22f10"/>
+      </linearGradient>
+      <linearGradient id="g-water" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#d8f4ff"/>
+        <stop offset="40%" stop-color="#63baff"/>
+        <stop offset="100%" stop-color="#1550a8"/>
+      </linearGradient>
+      <linearGradient id="g-thunder" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fffbd2"/>
+        <stop offset="42%" stop-color="#ffd84d"/>
+        <stop offset="100%" stop-color="#c88a00"/>
+      </linearGradient>
+      <linearGradient id="g-earth" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ddffcc"/>
+        <stop offset="42%" stop-color="#79cf74"/>
+        <stop offset="100%" stop-color="#2a6a30"/>
+      </linearGradient>
+      <linearGradient id="g-earth-light" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f2ffe8" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#7cd07a" stop-opacity="0.25"/>
+      </linearGradient>
+      <linearGradient id="g-neutral" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="45%" stop-color="#c8ccdf"/>
+        <stop offset="100%" stop-color="#7b7f96"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
