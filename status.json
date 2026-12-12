@@ -9,7 +9,7 @@
   "next_step": "P1 完整循环：3 档 AI 难度、暂停/继续、首次引导与最高分展示（音效/静音/规则/战绩持久化已在 P0 打底）",
   "blocked": false,
   "blocked_reason": "",
-  "updated_at": "2026-12-12T22:20:24+08:00",
+  "updated_at": "2026-12-12T22:34:00+08:00",
   "workload": "L",
   "lane_reason": "命中 0.0 第 3、4 条（按终局预期，量测口径同 ops/measure-game-footprint.py）：100+ 张卡面与元素图标、四元素法术特效、卡组/结算 UI、音效包，子集取自共享库 CC0 包（kenney-boardgame-pack 卡框与图标、kenney-fantasy-ui-borders、kenney-game-icons、kenney-ui-pack、kenney-interface-sounds、kenney-rpg-audio、oga-8bit-sfx-512），终局素材预估 1.5–3MB、整页 >1MB 且需按资源分包懒加载"
 }

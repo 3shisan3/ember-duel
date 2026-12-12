@@ -28,7 +28,7 @@ function cacheDom() {
     'btn-again', 'btn-home', 'btn-end', 'btn-quit', 'btn-sound', 'btn-sound-start',
     'start-record', 'rules-matrix',
     'panel-ai', 'panel-player', 'ai-hp', 'player-hp', 'ai-hpbar', 'player-hpbar',
-    'ai-hand', 'ai-deck', 'player-hand', 'ai-status', 'player-status',
+    'ai-hand', 'ai-deck', 'player-hand', 'ai-status', 'player-status', 'turn-count',
     'ap-list', 'ap-count', 'deck-count', 'discard-count',
     'chain-widget', 'chain-mult', 'chain-next', 'last-element', 'chain-track',
     'battle-log', 'turn-banner', 'reaction-banner', 'played-card', 'hand', 'hand-track', 'hand-hint',
@@ -306,6 +306,7 @@ function renderHud(side) {
   dom[`${prefix}-status`].innerHTML = statusChips(p);
 
   if (side === 'player') {
+    dom['turn-count'].textContent = battle.stats.turns;
     dom['ap-count'].textContent = p.ap;
     const slots = Math.max(3, Math.min(6, p.ap));
     dom['ap-list'].innerHTML = Array.from({ length: slots }, (_, index) => {
