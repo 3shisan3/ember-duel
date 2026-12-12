@@ -38,24 +38,28 @@ class AudioManager {
   }
 
   prefetch(name) {
-    if (!this.enabled) return;
+    if (!this.enabled) return null;
     const src = SFX[name];
-    if (!src || this.cache.has(name)) return;
-    const audio = new Audio();
+    if (!src) return null;
+    let audio = this.cache.get(name);
+    if (audio) return audio;
+    audio = new Audio();
     audio.preload = 'auto';
     audio.src = src;
     this.cache.set(name, audio);
     audio.load?.();
+    return audio;
   }
 
   play(name, { volume = 0.55, rate = 1 } = {}) {
     if (!this.enabled) return;
-    const src = SFX[name];
-    if (!src) return;
+    const audio = this.prefetch(name);
+    if (!audio) return;
     try {
-      const audio = new Audio(src);
+      audio.pause();
+      audio.currentTime = 0;
       audio.volume = Math.max(0, Math.min(1, volume));
-      if (rate !== 1) audio.playbackRate = rate;
+      audio.playbackRate = rate;
       const promise = audio.play();
       if (promise?.catch) promise.catch(() => {});
     } catch {
