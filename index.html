@@ -26,13 +26,27 @@
         <p class="brand-sub">四元素互相反应，出牌顺序决定连锁倍率。</p>
         <p class="brand-tags"><span>30 张牌组</span><i></i><span>9 种反应</span><i></i><span>连锁 ×3</span></p>
       </div>
+      <div class="diff-picker" id="diff-picker" role="group" aria-label="对手难度">
+        <button class="diff-btn" type="button" data-diff="novice">
+          <b>新手</b><small>会浪费反应</small>
+        </button>
+        <button class="diff-btn" type="button" data-diff="skilled">
+          <b>熟练</b><small>会凑连锁</small>
+        </button>
+        <button class="diff-btn" type="button" data-diff="master">
+          <b>精算</b><small>算血 · 留牌</small>
+        </button>
+      </div>
       <div class="start-actions">
         <button id="btn-start" class="btn btn-primary" type="button">开始对决</button>
         <button id="btn-rules" class="btn btn-ghost" type="button">规则说明</button>
       </div>
-      <p id="start-record" class="start-record">战绩 0 胜 0 负 · 最高连锁 ×0</p>
+      <p id="start-record" class="start-record">
+        <span>战绩 0 胜 0 负 · 0 局</span>
+        <span>最高连锁 ×0 · 最快取胜 —</span>
+      </p>
       <footer class="start-foot">
-        <span>v0.1.0 · 原生 ES Modules</span>
+        <span>v0.2.0 · 原生 ES Modules</span>
         <button id="btn-sound-start" class="link-btn" type="button">音效：开</button>
       </footer>
     </section>
@@ -101,6 +115,7 @@
           <div class="side-row">
             <span class="side-avatar avatar-ai" aria-hidden="true"><img src="assets/boardgame/cardBack_red5.png" alt=""></span>
             <span class="side-name">烬影<small>EMBER MIRROR</small></span>
+            <span id="ai-diff" class="diff-chip">熟练</span>
             <span class="side-hp"><b id="ai-hp">30</b><i>/30</i></span>
           </div>
           <div class="hp-track" aria-hidden="true"><span id="ai-hpbar" class="hp-fill hp-enemy"></span></div>
@@ -157,9 +172,53 @@
             <span class="pile"><img src="assets/boardgame/cardBack_green5.png" alt="弃牌" class="pile-back pile-discard"><span>弃牌 <b id="discard-count">0</b></span></span>
           </div>
           <div class="controls-buttons">
+            <button id="btn-pause" class="btn btn-small" type="button">暂停</button>
             <button id="btn-sound" class="btn btn-small" type="button">音效 开</button>
             <button id="btn-quit" class="btn btn-small" type="button">退出</button>
             <button id="btn-end" class="btn-end" type="button">结束回合</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 暂停遮罩 -->
+      <div id="pause-overlay" class="overlay pause-overlay" hidden>
+        <div class="panel pause-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <p class="eyebrow">PAUSED</p>
+          <h2 id="pause-title">对决暂停</h2>
+          <p class="pause-sub">手牌与连锁已冻结，继续后从当前回合接着来。</p>
+          <div id="pause-stats" class="pause-stats"></div>
+          <div class="pause-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button">继续对决</button>
+            <button id="btn-pause-rules" class="btn btn-ghost" type="button">规则说明</button>
+            <button id="btn-pause-sound" class="btn btn-ghost" type="button">音效：开</button>
+            <button id="btn-pause-quit" class="btn btn-ghost" type="button">放弃并返回</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 首次引导 -->
+      <div id="guide-overlay" class="overlay guide-overlay" hidden>
+        <div class="panel guide-panel" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+          <p class="eyebrow">QUICK START · 15 秒上手</p>
+          <h2 id="guide-title">三步打出连锁</h2>
+          <ol class="guide-steps">
+            <li>
+              <b>1 · 选元素牌</b>
+              <span>点手牌打出。卡面小标签会预告这张牌能否接上反应、连锁到几倍。</span>
+            </li>
+            <li>
+              <b>2 · 触发反应</b>
+              <span>上一张元素决定下一张能否反应：火→雷 爆燃、水→雷 传导、土→火 熔岩。</span>
+            </li>
+            <li>
+              <b>3 · 连锁加分</b>
+              <span>同一回合连续反应 ×1.5 → ×2.0 → ×3.0，把对手 30 点生命打到 0。</span>
+            </li>
+          </ol>
+          <p class="guide-note">随时可暂停；规则说明里有完整反应矩阵。</p>
+          <div class="guide-actions">
+            <button id="btn-guide-skip" class="btn btn-ghost" type="button">跳过引导</button>
+            <button id="btn-guide-ok" class="btn btn-primary" type="button">开始出牌</button>
           </div>
         </div>
       </div>

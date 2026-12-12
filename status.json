@@ -1,15 +1,24 @@
 {
   "id": "ember-duel",
   "name": "余烬对决",
-  "phase": "P1",
-  "milestone": "P0 可玩骨架完成（5/5）：30 张牌组、9 条元素反应、连锁 ×1.5/×2/×3、简单 AI、血量归零结算与一键重开、开始/规则/对战/结算四态界面",
+  "phase": "P2",
+  "milestone": "P1 完整循环完成（5/5）：三档 AI（镜像 240 局：新手对熟练 3.3%，精算对熟练 65.4%）、战绩/最高连锁/最快取胜持久化、暂停与切后台自动暂停、五类 CC0 音效、首次引导可跳过",
   "repo": "https://github.com/3shisan3/ember-duel",
   "url": "https://3shisan3.github.io/ember-duel/",
-  "deploy_status": "ok",
-  "next_step": "P1 完整循环：3 档 AI 难度、暂停/继续、首次引导与最高分展示（音效/静音/规则/战绩持久化已在 P0 打底）",
+  "deploy_status": "pending",
+  "next_step": "P2 打磨与移动端：390×844 与 844×390 纯点击打完一局、45fps 性能实测、边界加固（连点/快速重开/切后台）",
   "blocked": false,
   "blocked_reason": "",
-  "updated_at": "2026-12-12T22:34:00+08:00",
+  "updated_at": "2026-12-13T00:52:00+08:00",
   "workload": "L",
-  "lane_reason": "命中 0.0 第 3、4 条（按终局预期，量测口径同 ops/measure-game-footprint.py）：100+ 张卡面与元素图标、四元素法术特效、卡组/结算 UI、音效包，子集取自共享库 CC0 包（kenney-boardgame-pack 卡框与图标、kenney-fantasy-ui-borders、kenney-game-icons、kenney-ui-pack、kenney-interface-sounds、kenney-rpg-audio、oga-8bit-sfx-512），终局素材预估 1.5–3MB、整页 >1MB 且需按资源分包懒加载"
+  "lane_reason": "命中 0.0 第 3、4 条（按终局预期，量测口径同 ops/measure-game-footprint.py）：100+ 张卡面与元素图标、四元素法术特效、卡组/结算 UI、音效包，子集取自共享库 CC0 包（kenney-boardgame-pack 卡框与图标、kenney-fantasy-ui-borders、kenney-game-icons、kenney-ui-pack、kenney-interface-sounds、kenney-rpg-audio、oga-8bit-sfx-512），终局素材预估 1.5–3MB、整页 >1MB 且需按资源分包懒加载",
+  "footprint": {
+    "p1_runtime_bytes": 424017,
+    "assets_bytes": 263690,
+    "asset_files": 25,
+    "code_bytes": 160327,
+    "code_files": 12,
+    "measured_at": "2026-12-13T00:52:00+08:00"
+  },
+  "footprint_note": "P1 实测 0.40MB（素材 263KB/25 文件、代码 160KB），仍未命中 0.0 第 3、4 条（素材<300KB、整页<1MB）。按 2026-12-08 规则不立即改判，P3 归档前做终局复判：若届时仍 <300KB 且无需分包，改判 A 轨并补单文件进游戏大厅，不为了保住 B 轨堆无用素材。"
 }

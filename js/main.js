@@ -1,11 +1,18 @@
 import { Battle, MAX_HP } from './core/battle.js';
 import { ELEMENTS, ELEMENT_ORDER, TYPES } from './data/cards.js';
 import { getReaction, chainMultiplier, nextMultiplier, reactionCell } from './data/reactions.js';
-import { chooseTurn } from './ai/ai.js';
+import { DIFFICULTIES, DEFAULT_DIFFICULTY, chooseTurn } from './ai/ai.js';
 import { elementEmblem, typeIcon } from './render/emblems.js';
 import { fx } from './render/fx.js';
 import { audio } from './audio.js';
-import { loadRecords, recordBattle } from './core/storage.js';
+import {
+  loadRecords,
+  recordBattle,
+  loadDifficulty,
+  saveDifficulty,
+  guideSeen,
+  markGuideSeen,
+} from './core/storage.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -18,6 +25,10 @@ let finishTimer = 0;
 let toastTimer = 0;
 let playedTimer = 0;
 let rulesFrom = 'start';
+let difficulty = DEFAULT_DIFFICULTY;
+let paused = false;
+let pauseWaiters = [];
+let lastHitAt = 0;
 
 const screenEls = {};
 
@@ -26,7 +37,9 @@ function cacheDom() {
     'screen-start', 'screen-rules', 'screen-battle', 'screen-result',
     'btn-start', 'btn-rules', 'btn-rules-close', 'btn-rules-back', 'btn-rules-play',
     'btn-again', 'btn-home', 'btn-end', 'btn-quit', 'btn-sound', 'btn-sound-start',
-    'start-record', 'rules-matrix',
+    'btn-pause', 'btn-resume', 'btn-pause-rules', 'btn-pause-quit', 'btn-pause-sound',
+    'pause-overlay', 'pause-stats', 'guide-overlay', 'btn-guide-skip', 'btn-guide-ok',
+    'diff-picker', 'ai-diff', 'start-record', 'rules-matrix',
     'panel-ai', 'panel-player', 'ai-hp', 'player-hp', 'ai-hpbar', 'player-hpbar',
     'ai-hand', 'ai-deck', 'player-hand', 'ai-status', 'player-status', 'turn-count',
     'ap-list', 'ap-count', 'deck-count', 'discard-count',
@@ -48,9 +61,11 @@ function cacheDom() {
 
 function init() {
   cacheDom();
+  difficulty = resolveDifficulty(loadDifficulty(DEFAULT_DIFFICULTY));
   renderRulesMatrix();
   bindEvents();
   updateSoundLabels();
+  updateDifficultyUI();
   renderStartRecord();
   showScreen('start');
 
@@ -59,6 +74,7 @@ function init() {
 
   document.addEventListener('pointerdown', () => audio.unlock(), { once: true });
   document.addEventListener('keydown', onKeydown);
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   exposeDebugApi();
 }
@@ -117,6 +133,30 @@ function bindEvents() {
     if (!cardEl) return;
     onCardPlay(cardEl.dataset.uid);
   });
+
+  dom['diff-picker'].addEventListener('click', (event) => {
+    const btn = event.target.closest('.diff-btn');
+    if (!btn) return;
+    setDifficulty(btn.dataset.diff, { feedback: true });
+  });
+
+  dom['btn-pause'].addEventListener('click', () => togglePause());
+
+  dom['btn-resume'].addEventListener('click', () => {
+    togglePause(false);
+  });
+
+  dom['btn-pause-rules'].addEventListener('click', () => {
+    audio.play('click');
+    openRules('battle');
+  });
+
+  dom['btn-pause-quit'].addEventListener('click', () => {
+    if (window.confirm('放弃当前对局并返回标题？')) goHome();
+  });
+
+  dom['btn-guide-skip'].addEventListener('click', () => dismissGuide());
+  dom['btn-guide-ok'].addEventListener('click', () => dismissGuide());
 }
 
 function showScreen(name) {
@@ -125,20 +165,71 @@ function showScreen(name) {
   });
   document.body.dataset.screen = name;
   if (name === 'start') fx.setTheme('start');
-  if (name === 'battle') fx.setTheme('battle');
+  if (name === 'battle') {
+    fx.setTheme('battle');
+    dom['pause-overlay'].hidden = !paused;
+  } else {
+    dom['pause-overlay'].hidden = true;
+  }
   if (name === 'rules') fx.setTheme('rules');
+}
+
+function bestChainLabel(count) {
+  return count > 0 ? `×${chainMultiplier(count).toFixed(1)}` : '×0';
+}
+
+function fastestWinLabel(records) {
+  return records.fastestWin > 0 ? `${records.fastestWin} 回合` : '—';
+}
+
+function recordText(records, { withDifficulty = false } = {}) {
+  const lines = [];
+  lines.push(
+    `${withDifficulty ? `${DIFFICULTIES[difficulty].name}难度 · ` : ''}战绩 ${records.wins} 胜 ${records.losses} 负 · ${records.games} 局`,
+  );
+  lines.push(`最高连锁 ${bestChainLabel(records.bestChain)} · 最快取胜 ${fastestWinLabel(records)}`);
+  return lines;
 }
 
 function renderStartRecord() {
   const records = loadRecords();
-  const best = records.bestChain > 0 ? `×${chainMultiplier(records.bestChain)}` : '×0';
-  dom['start-record'].textContent = `战绩 ${records.wins} 胜 ${records.losses} 负 · 最高连锁 ${best}`;
+  dom['start-record'].innerHTML = recordText(records)
+    .map((line) => `<span>${line}</span>`)
+    .join('');
+}
+
+function resolveDifficulty(value) {
+  return DIFFICULTIES[value] ? value : DEFAULT_DIFFICULTY;
+}
+
+function setDifficulty(value, { feedback = false } = {}) {
+  const next = resolveDifficulty(value);
+  if (next === difficulty && feedback) {
+    audio.play('click', { volume: 0.3 });
+    return;
+  }
+  difficulty = next;
+  saveDifficulty(next);
+  updateDifficultyUI();
+  if (feedback) audio.play('click', { volume: 0.3 });
+}
+
+function updateDifficultyUI() {
+  document.querySelectorAll('.diff-btn').forEach((btn) => {
+    const active = btn.dataset.diff === difficulty;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  if (dom['ai-diff']) dom['ai-diff'].textContent = DIFFICULTIES[difficulty].name;
 }
 
 function updateSoundLabels() {
   const text = audio.enabled ? '音效 开' : '音效 关';
   dom['btn-sound'].textContent = text;
   dom['btn-sound-start'].textContent = audio.enabled ? '音效：开' : '音效：关';
+  if (dom['btn-pause-sound']) {
+    dom['btn-pause-sound'].textContent = audio.enabled ? '音效：开' : '音效：关';
+  }
 }
 
 /* ── 规则 ───────────────────────────────────────────────── */
@@ -187,25 +278,87 @@ function renderRulesMatrix() {
 
 /* ── 开局 / 结束 ────────────────────────────────────────── */
 
-function startBattle(seed) {
+function startBattle(seed, { guide = true } = {}) {
   sessionToken += 1;
   clearFloats();
   if (finishTimer) clearTimeout(finishTimer);
   if (playedTimer) clearTimeout(playedTimer);
   resultShown = false;
   busy = false;
+  paused = false;
+  pauseWaiters = [];
+  dom['pause-overlay'].hidden = true;
+  dom['btn-pause'].textContent = '暂停';
   battle = new Battle({ seed: seed ?? ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0) });
   battle.start();
   showScreen('battle');
+  updateDifficultyUI();
   renderStartRecord();
   renderAll();
   showTurnBanner('你的回合');
   audio.unlock();
   audio.play('draw', { volume: 0.35 });
+  if (guide && !guideSeen()) showGuide();
+  else dismissGuide(false);
   requestAnimationFrame(() => {
     dom.hand.scrollLeft = 0;
     dom['battle-log'].scrollTop = 0;
   });
+}
+
+function showGuide() {
+  dom['guide-overlay'].hidden = false;
+}
+
+function dismissGuide(mark = true) {
+  dom['guide-overlay'].hidden = true;
+  if (mark) markGuideSeen();
+}
+
+function togglePause(force) {
+  if (!battle || battle.over) return;
+  if (document.body.dataset.screen !== 'battle') return;
+  const next = typeof force === 'boolean' ? force : !paused;
+  if (next === paused) return;
+  paused = next;
+  dom['pause-overlay'].hidden = !paused;
+  dom['btn-pause'].textContent = paused ? '继续' : '暂停';
+  if (paused) {
+    renderPauseStats();
+    audio.play('click', { volume: 0.38 });
+  } else {
+    audio.play('switch', { volume: 0.3 });
+    releasePauseWaiters();
+  }
+}
+
+function releasePauseWaiters() {
+  const waiters = pauseWaiters;
+  pauseWaiters = [];
+  waiters.forEach((resolve) => resolve());
+}
+
+function waitIfPaused() {
+  if (!paused) return Promise.resolve();
+  return new Promise((resolve) => pauseWaiters.push(resolve));
+}
+
+function renderPauseStats() {
+  if (!battle) return;
+  const player = battle.players.player;
+  const ai = battle.players.ai;
+  dom['pause-stats'].innerHTML = [
+    { value: `${Math.max(0, player.hp)}/30`, label: '你的生命' },
+    { value: `${Math.max(0, ai.hp)}/30`, label: '烬影生命' },
+    { value: DIFFICULTIES[difficulty].name, label: '难度' },
+  ].map((item) => `<div class="pause-stat"><b>${item.value}</b><span>${item.label}</span></div>`).join('');
+}
+
+function onVisibilityChange() {
+  if (!document.hidden) return;
+  if (!battle || battle.over || paused) return;
+  if (document.body.dataset.screen !== 'battle') return;
+  togglePause(true);
 }
 
 function scheduleFinish() {
@@ -233,19 +386,17 @@ function finishBattle() {
 
   const panel = dom['result-panel'];
   panel.classList.toggle('lose', !won);
-  dom['result-kicker'].textContent = won ? 'VICTORY' : 'DEFEAT';
+  dom['result-kicker'].textContent = `${won ? 'VICTORY' : 'DEFEAT'} · ${DIFFICULTIES[difficulty].tag}`;
   dom['result-title'].textContent = won ? '胜利' : '败北';
   dom['result-sub'].textContent = won
     ? '烬影的生命归零，余烬归于你。'
     : '你被余烬吞没，但顺序还能再算一次。';
   dom['result-icon'].src = won ? 'assets/icons/trophy.png' : 'assets/icons/target.png';
-  dom['result-record'].textContent = `战绩 ${records.wins} 胜 ${records.losses} 负 · 最高连锁 ${
-    records.bestChain > 0 ? `×${chainMultiplier(records.bestChain)}` : '×0'
-  }`;
+  dom['result-record'].innerHTML = recordText(records, { withDifficulty: true })
+    .map((line) => `<span>${line}</span>`)
+    .join('');
 
-  const best = battle.stats.playerBestChain > 0
-    ? `×${chainMultiplier(battle.stats.playerBestChain)}`
-    : '×0';
+  const best = bestChainLabel(battle.stats.playerBestChain);
   dom['result-stats'].innerHTML = [
     { value: battle.stats.turns, label: '回合数' },
     { value: battle.stats.playerDamage, label: '造成伤害' },
@@ -272,6 +423,11 @@ function goHome() {
   battle = null;
   busy = false;
   resultShown = false;
+  paused = false;
+  releasePauseWaiters();
+  dom['pause-overlay'].hidden = true;
+  dom['guide-overlay'].hidden = true;
+  dom['btn-pause'].textContent = '暂停';
   dom['turn-banner'].classList.remove('show');
   dom['reaction-banner'].classList.remove('show');
   dom['played-card'].classList.remove('show');
@@ -476,7 +632,7 @@ function handHintText() {
 /* ── 玩家操作 ───────────────────────────────────────────── */
 
 function onCardPlay(uid) {
-  if (!battle || busy || battle.over) return;
+  if (!battle || busy || battle.over || paused) return;
   if (battle.active !== 'player') {
     showToast('现在是烬影的回合');
     return;
@@ -490,7 +646,6 @@ function onCardPlay(uid) {
     return;
   }
 
-  audio.play('place', { volume: 0.5, rate: 0.98 + Math.random() * 0.06 });
   const result = battle.playCard('player', uid);
   if (result.error) {
     showToast('这张牌暂时打不出去');
@@ -508,7 +663,7 @@ function onCardPlay(uid) {
 }
 
 async function onEndTurn() {
-  if (!battle || busy || battle.over || battle.active !== 'player') return;
+  if (!battle || busy || battle.over || paused || battle.active !== 'player') return;
   sessionToken += 1;
   const token = sessionToken;
   busy = true;
@@ -526,7 +681,7 @@ async function onEndTurn() {
     return;
   }
 
-  await delay(520);
+  await aiDelay(520, token);
   await runAiTurn(token);
 }
 
@@ -534,9 +689,12 @@ async function runAiTurn(token) {
   if (!battle) return;
   const current = battle;
 
+  await waitIfPaused();
+  if (token !== sessionToken || battle !== current) return;
+
   let plan = [];
   try {
-    plan = chooseTurn(current, 'ai');
+    plan = chooseTurn(current, 'ai', { difficulty });
   } catch {
     plan = [];
   }
@@ -547,11 +705,12 @@ async function runAiTurn(token) {
     current.pushLog('烬影保留了手牌，结束回合', 'system', 'ai');
     renderLog();
     updateEndButton();
-    await delay(560);
+    await aiDelay(560, token);
     if (token !== sessionToken || battle !== current) return;
   }
 
   for (const uid of plan) {
+    await waitIfPaused();
     if (token !== sessionToken || battle !== current || current.over) return;
     const card = current.players.ai.hand.find((item) => item.uid === uid);
     if (!card) continue;
@@ -560,7 +719,7 @@ async function runAiTurn(token) {
     renderAll();
     animatePlay(result, 'ai');
     updateEndButton();
-    await delay(result.reaction ? 980 : 760);
+    await aiDelay(result.reaction ? 980 : 760, token);
     if (token !== sessionToken || battle !== current) return;
     if (current.over) {
       busy = false;
@@ -571,7 +730,7 @@ async function runAiTurn(token) {
   }
 
   if (token !== sessionToken || battle !== current) return;
-  await delay(300);
+  await aiDelay(300, token);
   if (token !== sessionToken || battle !== current) return;
 
   current.endTurn();
@@ -593,6 +752,11 @@ function animatePlay(result, side) {
   const info = ELEMENTS[effective] || ELEMENTS.neutral;
   const reactionInfo = result.reaction ? ELEMENTS[result.reaction.to] : null;
 
+  audio.play('place', {
+    volume: side === 'player' ? 0.42 : 0.3,
+    rate: side === 'player' ? 1 : 0.92,
+  });
+
   if (result.reaction) {
     showReactionBanner(result.reaction, result.card);
     const arenaRect = dom.arena.getBoundingClientRect();
@@ -603,17 +767,29 @@ function animatePlay(result, side) {
       color,
       { count: result.reaction.multiplier >= 3 ? 44 : 28, power: 1 + result.reaction.multiplier * 0.18 },
     );
-    audio.play(result.reaction.multiplier >= 3 ? 'reactionBig' : 'reaction', { volume: 0.5 });
-    shakeScreen(180);
-  } else {
-    audio.play(result.card.type === 'attack' ? 'hit' : 'drop', { volume: 0.3, rate: 0.9 + Math.random() * 0.2 });
+    const upgraded = result.reaction.count >= 2;
+    audio.play(upgraded ? 'reactionBig' : 'reaction', { volume: upgraded ? 0.58 : 0.46 });
+    if (upgraded) pulseChain();
+    shakeScreen(upgraded ? 220 : 180);
+  } else if (result.card.type !== 'attack') {
+    audio.play('drop', { volume: 0.24, rate: 0.92 + Math.random() * 0.14 });
   }
 
   let floated = 0;
   for (const event of events) {
-    if (event.type === 'damage' && event.amount > 0 && floated < 4) {
+    if (event.type === 'damage' && event.amount > 0) {
+      if (event.source !== 'reaction') {
+        const now = performance.now();
+        if (now - lastHitAt > 70) {
+          lastHitAt = now;
+          audio.play('hit', {
+            volume: event.targetSide === 'player' ? 0.42 : 0.32,
+            rate: 0.9 + Math.random() * 0.2,
+          });
+        }
+      }
+      if (floated >= 4 || event.source === 'reaction') continue;
       floated += 1;
-      if (event.source === 'reaction') continue;
       addFloat(`-${event.amount}`, event.targetSide, event.source === 'thorns' ? 'reaction' : '');
       if (event.targetSide === 'player' && event.amount >= 5) shakeScreen(220);
     } else if (event.type === 'heal' && event.amount > 0 && floated < 4) {
@@ -628,6 +804,21 @@ function animatePlay(result, side) {
   }
 
   if (result.card.cost >= 2) shakeScreen(110);
+}
+
+function pulseChain() {
+  const el = dom['chain-widget'];
+  el.classList.remove('is-up');
+  void el.offsetWidth;
+  el.classList.add('is-up');
+  setTimeout(() => el.classList.remove('is-up'), 460);
+}
+
+async function aiDelay(ms, token) {
+  await waitIfPaused();
+  if (token !== sessionToken) return;
+  await delay(ms);
+  await waitIfPaused();
 }
 
 function showReactionBanner(reaction, card) {
@@ -719,6 +910,17 @@ function onKeydown(event) {
     return;
   }
   if (document.body.dataset.screen !== 'battle' || !battle) return;
+  if (event.key === 'p' || event.key === 'P') {
+    event.preventDefault();
+    togglePause();
+    return;
+  }
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    togglePause();
+    return;
+  }
+  if (paused) return;
   if (event.key === ' ' || event.key === 'Enter') {
     if (document.activeElement?.tagName === 'BUTTON') return;
     event.preventDefault();
@@ -741,16 +943,23 @@ function exposeDebugApi() {
   window.__ember = {
     get battle() { return battle; },
     get busy() { return busy; },
+    get paused() { return paused; },
+    get difficulty() { return difficulty; },
     state: () => (battle ? battle.getState() : null),
-    startBattle: (seed) => startBattle(seed),
+    records: () => loadRecords(),
+    startBattle: (seed, options) => startBattle(seed, options),
     showScreen,
     openRules,
     render: () => renderAll(),
     playCard: (uid) => onCardPlay(uid),
     endTurn: () => onEndTurn(),
+    setDifficulty,
+    togglePause: (value) => togglePause(value),
+    dismissGuide,
+    guideVisible: () => !dom['guide-overlay'].hidden,
     autoplay,
     scanSeeds,
-    chooseTurn: (side = 'player') => (battle ? chooseTurn(battle, side) : []),
+    chooseTurn: (side = 'player', diff = difficulty) => (battle ? chooseTurn(battle, side, { difficulty: diff }) : []),
   };
 }
 
@@ -758,20 +967,21 @@ function exposeDebugApi() {
  * 自动打完整局：玩家和 AI 都用评分器（或玩家直接空过），用于本地验收
  * 走真实 Battle API，和 UI 点击是同一条逻辑链
  */
-async function autoplay({ playerPolicy = 'best', maxTurns = 140, seed } = {}) {
-  if (!battle || seed !== undefined) startBattle(seed);
+async function autoplay({ playerPolicy = 'best', maxTurns = 140, seed, difficulty: diff = difficulty } = {}) {
+  if (!battle || seed !== undefined) startBattle(seed, { guide: false });
   const current = battle;
   const token = ++sessionToken;
   let guard = 0;
+  if (paused) togglePause(false);
 
   while (battle === current && !current.over && guard < maxTurns) {
     guard += 1;
     const side = current.active;
     let plan = [];
     if (side === 'player') {
-      plan = playerPolicy === 'pass' ? [] : chooseTurn(current, 'player');
+      plan = playerPolicy === 'pass' ? [] : chooseTurn(current, 'player', { difficulty: 'master' });
     } else {
-      plan = chooseTurn(current, 'ai');
+      plan = chooseTurn(current, 'ai', { difficulty: diff });
     }
 
     for (const uid of plan) {
@@ -804,7 +1014,7 @@ async function autoplay({ playerPolicy = 'best', maxTurns = 140, seed } = {}) {
   };
 }
 
-function simulateGame(seed, playerPolicy = 'best', maxTurns = 160) {
+function simulateGame(seed, playerPolicy = 'best', maxTurns = 160, diff = difficulty) {
   const sim = new Battle({ seed });
   sim.start();
   let guard = 0;
@@ -813,9 +1023,9 @@ function simulateGame(seed, playerPolicy = 'best', maxTurns = 160) {
     const side = sim.active;
     let plan = [];
     if (side === 'player') {
-      plan = playerPolicy === 'pass' ? [] : chooseTurn(sim, 'player');
+      plan = playerPolicy === 'pass' ? [] : chooseTurn(sim, 'player', { difficulty: 'master' });
     } else {
-      plan = chooseTurn(sim, 'ai');
+      plan = chooseTurn(sim, 'ai', { difficulty: diff });
     }
     for (const uid of plan) {
       if (sim.over) break;
