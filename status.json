@@ -1,15 +1,15 @@
 {
   "id": "ember-duel",
   "name": "余烬对决",
-  "phase": "P0",
-  "milestone": "项目初始化：余烬对决立项（B 轨成立——终局预估命中 0.0 第 3、4 条）",
+  "phase": "P1",
+  "milestone": "P0 可玩骨架完成（5/5）：30 张牌组、9 条元素反应、连锁 ×1.5/×2/×3、简单 AI、血量归零结算与一键重开、开始/规则/对战/结算四态界面",
   "repo": "https://github.com/3shisan3/ember-duel",
   "url": "https://3shisan3.github.io/ember-duel/",
-  "deploy_status": "live",
-  "next_step": "P0 可玩骨架：30 张起手牌组、四元素反应链与连锁倍率、简单 AI 对战、血量归零结算与重开",
+  "deploy_status": "ok",
+  "next_step": "P1 完整循环：3 档 AI 难度、暂停/继续、首次引导与最高分展示（音效/静音/规则/战绩持久化已在 P0 打底）",
   "blocked": false,
   "blocked_reason": "",
-  "updated_at": "2026-12-12T00:41:35+08:00",
+  "updated_at": "2026-12-12T22:20:24+08:00",
   "workload": "L",
   "lane_reason": "命中 0.0 第 3、4 条（按终局预期，量测口径同 ops/measure-game-footprint.py）：100+ 张卡面与元素图标、四元素法术特效、卡组/结算 UI、音效包，子集取自共享库 CC0 包（kenney-boardgame-pack 卡框与图标、kenney-fantasy-ui-borders、kenney-game-icons、kenney-ui-pack、kenney-interface-sounds、kenney-rpg-audio、oga-8bit-sfx-512），终局素材预估 1.5–3MB、整页 >1MB 且需按资源分包懒加载"
 }
