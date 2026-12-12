@@ -5,11 +5,11 @@
   "milestone": "P2 打磨与移动端完成（5/5）：竖横屏纯点击完整对局、30 张卡+粒子 60fps/0 long task、引导与提示、真实 CC0 素材与反馈、连点/快速重开/暂停退出/键鼠混用/横竖屏切换加固",
   "repo": "https://github.com/3shisan3/ember-duel",
   "url": "https://3shisan3.github.io/ember-duel/",
-  "deploy_status": "pending",
+  "deploy_status": "ok",
   "next_step": "P3 发布与推广：更新 README 玩法/操作/构建/许可并核对页面版本号，补 ≥2 张宣传截图与一句话卖点，线上桌面+移动端最终回归后归档 phase=done、日志改 live",
   "blocked": false,
   "blocked_reason": "",
-  "updated_at": "2026-12-13T01:04:00+08:00",
+  "updated_at": "2026-12-13T01:08:00+08:00",
   "workload": "L",
   "lane_reason": "命中 0.0 第 3、4 条（按终局预期，量测口径同 ops/measure-game-footprint.py）：100+ 张卡面与元素图标、四元素法术特效、卡组/结算 UI、音效包，子集取自共享库 CC0 包（kenney-boardgame-pack 卡框与图标、kenney-fantasy-ui-borders、kenney-game-icons、kenney-ui-pack、kenney-interface-sounds、kenney-rpg-audio、oga-8bit-sfx-512），终局素材预估 1.5–3MB、整页 >1MB 且需按资源分包懒加载",
   "footprint": {
