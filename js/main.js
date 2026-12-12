@@ -31,7 +31,7 @@ function cacheDom() {
     'ai-hand', 'ai-deck', 'player-hand', 'ai-status', 'player-status',
     'ap-list', 'ap-count', 'deck-count', 'discard-count',
     'chain-widget', 'chain-mult', 'chain-next', 'last-element', 'chain-track',
-    'battle-log', 'turn-banner', 'reaction-banner', 'played-card', 'hand', 'hand-hint',
+    'battle-log', 'turn-banner', 'reaction-banner', 'played-card', 'hand', 'hand-track', 'hand-hint',
     'arena', 'toast', 'result-title', 'result-kicker', 'result-sub',
     'result-icon', 'result-glow', 'result-stats', 'result-record', 'result-panel',
   ];
@@ -347,7 +347,7 @@ function renderHand() {
   const isPlayerTurn = battle.active === 'player' && !battle.over && !busy;
 
   if (player.hand.length === 0) {
-    dom.hand.innerHTML = '<p class="hand-empty">手牌已空，结束回合让牌堆继续。</p>';
+    dom['hand-track'].innerHTML = '<p class="hand-empty">手牌已空，结束回合让牌堆继续。</p>';
     return;
   }
 
@@ -355,7 +355,7 @@ function renderHand() {
   const previewElement = inf && inf !== 'random' ? inf : null;
   const nextMult = nextMultiplier(battle.chain.count);
 
-  dom.hand.innerHTML = player.hand.map((card, index) => {
+  dom['hand-track'].innerHTML = player.hand.map((card, index) => {
     const info = ELEMENTS[card.element];
     const effective = previewElement || card.element;
     const reaction = battle.chain.lastElement && effective !== 'neutral'
@@ -744,6 +744,7 @@ function exposeDebugApi() {
     startBattle: (seed) => startBattle(seed),
     showScreen,
     openRules,
+    render: () => renderAll(),
     playCard: (uid) => onCardPlay(uid),
     endTurn: () => onEndTurn(),
     autoplay,
