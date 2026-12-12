@@ -286,7 +286,7 @@ function startBattle(seed, { guide = true } = {}) {
   resultShown = false;
   busy = false;
   paused = false;
-  pauseWaiters = [];
+  releasePauseWaiters();
   dom['pause-overlay'].hidden = true;
   dom['btn-pause'].textContent = '暂停';
   battle = new Battle({ seed: seed ?? ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0) });
@@ -960,6 +960,7 @@ function exposeDebugApi() {
     autoplay,
     scanSeeds,
     chooseTurn: (side = 'player', diff = difficulty) => (battle ? chooseTurn(battle, side, { difficulty: diff }) : []),
+    fxBurst: (x, y, color, options) => fx.burst(x, y, color, options),
   };
 }
 
