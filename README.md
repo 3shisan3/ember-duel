@@ -2,10 +2,31 @@
 
 元素反应卡牌对战：火 / 水 / 雷 / 土四元素牌互相反应，**同回合内的出牌顺序**决定连锁倍率。双方 30 点生命，谁先把对手打到 0 谁赢。
 
+> **一句话卖点**：四种元素接成连锁，一回合就能打穿对手的 30 点生命——出牌顺序，就是你的胜负手。
+
 - **技术栈**：原生 ES Modules + DOM + Canvas 2D（零 npm、零构建、零 CDN）
-- **版本**：v0.2.1（P2 打磨与移动端）
+- **版本**：v1.0.0（P3 发布）
 - **线上**：<https://3shisan3.github.io/ember-duel/>
 - **仓库**：<https://github.com/3shisan3/ember-duel>
+
+![桌面对局：触发「助燃」反应，连锁 ×1.5](docs/promo/desktop-battle.png)
+
+## 宣传素材
+
+三张真实对局截图，PNG 原图（2× DPR），可直接用于发布，路径相对于仓库根目录：
+
+| 文件 | 内容 |
+| --- | --- |
+| `docs/promo/desktop-battle.png` | 桌面 1440×900 激战：触发「助燃」，连锁 ×1.5，双方血量与手牌同屏 |
+| `docs/promo/mobile-hand.png` | 390×844 竖屏手牌与行动力、连锁槽 |
+| `docs/promo/result.png` | 结算页：9 回合、39 伤害、最佳连锁 ×2.0 |
+
+截图由 `docs/capture-promo.py` 用 Playwright 实际打一局时抓取，不是合成图；重新生成：
+
+```bash
+python docs/capture-promo.py
+```
+
 
 ## 玩法
 
@@ -39,7 +60,18 @@ python -m http.server 8000
 # 浏览器打开 http://localhost:8000/
 ```
 
-线上部署为 GitHub Pages：`main` 分支根目录直接发布，无构建步骤、无 CI。
+## 零构建发布
+
+仓库根目录就是产物：`index.html` 直接引用 `css/`、`js/`、`assets/` 下的本地文件，**没有 npm、没有打包、没有 CI**。改完源码提交到 `main`，GitHub Pages 从分支根目录直接发布，刷新即生效：
+
+```bash
+git add -A
+git commit -m "docs: ..."
+git push origin main
+```
+
+`docs/`（宣传截图与抓图脚本）不参与运行时加载，仅用于仓库展示；发布时不需要删除，也不会被打包进游戏。
+
 
 ## 代码结构
 
@@ -56,6 +88,8 @@ js/render/emblems.js    自绘 SVG 元素徽记与类型图标
 js/render/fx.js         Canvas 2D 余烬与反应粒子
 js/audio.js             按需懒加载音效，可静音
 assets/                 第三方素材，按包组织（boardgame / ui / borders / icons / audio / fonts）
+docs/promo/             宣传截图（不参与运行时加载）
+docs/capture-promo.py   Playwright 抓图 + 桌面/移动各打一局的回归脚本
 LICENSES.md             素材来源、许可与 SHA-256
 ```
 
@@ -87,7 +121,14 @@ LICENSES.md             素材来源、许可与 SHA-256
 - 边界：连点卡牌/结束回合、对手行动中快速重开、暂停中退出、键盘 `P`/`Esc`/数字键与鼠标混用、对战中横竖屏切换均无报错、无脏状态。
 - 开始页、结算页战绩与难度、静音状态刷新后保留；切后台自动暂停。
 
+## 验收记录（P3）
+
+- 版本三处对齐：页面页脚、`js/main.js` 的 `APP_VERSION`、`status.json` 均为 **v1.0.0**。
+- 线上回归（GitHub Pages）：桌面 1440×900 与移动 390×844 各完整打完一局（出牌 → AI 回合 → 结算 → 再战），0 console error / 0 pageerror，移动端无横向溢出。
+- 宣传截图 3 张，见上方「宣传素材」；`docs/capture-promo.py` 可重跑复现。
+- 运行时体量见 `status.json` 的 `footprint`，量测口径：`python E:\WorkSpace\money\ops\measure-game-footprint.py E:\WorkSpace\games\ember-duel`。
+
 ## 许可
 
 - 代码与自绘内容：MIT。
-- 第三方素材：CC0 1.0，逐文件来源见 [LICENSES.md](./LICENSES.md)。
+- 第三方素材：CC0 1.0，逐文件来源、作者与 SHA-256 见 [LICENSES.md](./LICENSES.md)。

@@ -14,6 +14,8 @@ import {
   markGuideSeen,
 } from './core/storage.js';
 
+const APP_VERSION = '1.0.0';
+
 const $ = (selector) => document.querySelector(selector);
 
 const dom = {};
@@ -61,6 +63,8 @@ function cacheDom() {
 
 function init() {
   cacheDom();
+  const versionEl = document.getElementById('app-version');
+  if (versionEl) versionEl.textContent = `v${APP_VERSION} · 原生 ES Modules`;
   difficulty = resolveDifficulty(loadDifficulty(DEFAULT_DIFFICULTY));
   renderRulesMatrix();
   bindEvents();

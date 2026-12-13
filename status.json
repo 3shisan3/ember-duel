@@ -1,26 +1,36 @@
 {
   "id": "ember-duel",
   "name": "余烬对决",
-  "phase": "P3",
-  "milestone": "P2 打磨与移动端完成（5/5）：竖横屏纯点击完整对局、30 张卡+粒子 60fps/0 long task、引导与提示、真实 CC0 素材与反馈、连点/快速重开/暂停退出/键鼠混用/横竖屏切换加固",
+  "phase": "done",
+  "milestone": "P3 发布完成（5/5）：README 玩法/操作/零构建发布/许可、v1.0.0 三处对齐、3 张真实对局截图与一句话卖点、线上桌面+移动最终回归；终局复判为 A 轨规格",
   "repo": "https://github.com/3shisan3/ember-duel",
   "url": "https://3shisan3.github.io/ember-duel/",
-  "deploy_status": "ok",
-  "next_step": "P3 发布与推广：更新 README 玩法/操作/构建/许可并核对页面版本号，补 ≥2 张宣传截图与一句话卖点，线上桌面+移动端最终回归后归档 phase=done、日志改 live",
+  "deploy_status": "pending",
+  "next_step": "按 lane_review 补单文件版进游戏大厅 site/games/ember-duel/，独立仓库保留为开发源；维护期 2027-01-12 前复核线上 200 与移动端",
   "blocked": false,
   "blocked_reason": "",
-  "updated_at": "2026-12-13T01:08:00+08:00",
+  "updated_at": "2026-12-13T12:50:00+08:00",
   "workload": "L",
-  "lane_reason": "命中 0.0 第 3、4 条（按终局预期，量测口径同 ops/measure-game-footprint.py）：100+ 张卡面与元素图标、四元素法术特效、卡组/结算 UI、音效包，子集取自共享库 CC0 包（kenney-boardgame-pack 卡框与图标、kenney-fantasy-ui-borders、kenney-game-icons、kenney-ui-pack、kenney-interface-sounds、kenney-rpg-audio、oga-8bit-sfx-512），终局素材预估 1.5–3MB、整页 >1MB 且需按资源分包懒加载",
+  "lane_reason": "立项时按终局预期命中 0.0 第 3、4 条（100+ 卡面、特效、音效包，预估素材 1.5–3MB、整页 >1MB）；终局实测未达线，按规则复判为 A 轨规格。",
   "footprint": {
     "p1_runtime_bytes": 424017,
     "p2_runtime_bytes": 424160,
+    "p3_runtime_bytes": 422786,
     "assets_bytes": 263690,
     "asset_files": 25,
-    "code_bytes": 160470,
+    "code_bytes": 159096,
     "code_files": 12,
-    "measured_at": "2026-12-13T01:04:00+08:00"
+    "measured_at": "2026-12-13T12:45:00+08:00"
   },
-  "footprint_note": "P2 实测 0.40MB（素材 263KB/25 文件、代码 160KB），仍未命中 0.0 第 3、4 条（素材<300KB、整页<1MB）。按 2026-12-08 规则不立即改判，P3 归档前做终局复判：若届时仍 <300KB 且无需分包，改判 A 轨并补单文件进游戏大厅，不为了保住 B 轨堆无用素材。",
-  "version": "0.2.1"
+  "footprint_note": "P3 终局实测（money/ops/measure-game-footprint.py）：素材 263,690B/25 文件、代码 159,096B/12 文件、运行时合计 422,786B（0.40MB）。素材 <300KB、整页 <1MB，0.0 第 3、4 条均不命中，判为 A 轨规格；未为保住 B 轨追加任何卡面或素材。",
+  "lane_review": {
+    "verdict": "A-track spec",
+    "measured": "assets 263,690B/25 files; code 159,096B/12 files; runtime_total 422,786B (0.40MB); rule3=no, rule4=no",
+    "action": "需补单文件版进游戏大厅 site/games/ember-duel/，独立仓库保留为开发源"
+  },
+  "maintenance": {
+    "last_check": "2026-12-13",
+    "next_review": "2027-01-12"
+  },
+  "version": "1.0.0"
 }

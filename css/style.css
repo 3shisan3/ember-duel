@@ -1743,6 +1743,21 @@ img {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+/* ── 竖屏手机：底部控制条不换行 ─────────────────────────── */
+
+@media (orientation: portrait) and (max-width: 560px) {
+  .controls-buttons {
+    gap: 4px;
+  }
+
+  .controls-buttons .btn-small {
+    padding: 0 8px;
+    font-size: 10px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+}
+
 /* ── 横屏紧凑布局 ───────────────────────────────────────── */
 
 @media (orientation: landscape) and (max-height: 560px) {
@@ -1880,6 +1895,8 @@ img {
     height: 24px;
     padding: 0 7px;
     font-size: 9px;
+    white-space: nowrap;
+    flex: 0 0 auto;
   }
 
   .btn-end {
